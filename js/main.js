@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=34')
+  const handsP = import('./statue.js?v=35')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -523,7 +523,9 @@
     // preview que segue o mouse: overwrite garante que o "some" nunca perde para um "aparece" ainda rodando
     let shown = null, mx = -1, my = -1;
     const show = it => {
-      if (shown === it) return; shown = it;
+      if (shown === it) return;
+      if (!shown) { qx(mx + 40, mx + 40); qy(my - 90, my - 90); }  // aparece já no cursor (sem deslizar do canto)
+      shown = it;
       im.src = it.dataset.img;
       gsap.to(fl, { opacity: 1, scale: 1, duration: .6, ease: 'expo.out', overwrite: true });
       gsap.fromTo(im, { scale: 1.3 }, { scale: 1, duration: 1, ease: 'expo.out', overwrite: true });
