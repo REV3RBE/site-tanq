@@ -1,0 +1,16 @@
+# backups e referências locais
+_versao*/
+refs/
+# modelos 3D de origem / não usados pelo site (o site carrega só assets/3d/venus-busto/venus.tqm)
+assets/3d/venus/
+assets/3d/venus-busto/*.stl
+assets/3d/marble_bust_01*
+assets/3d/textures/
+js/hands.js
+# imagens que o site não usa
+assets/img/banner-sobre.jpg
+assets/img/clientes.jpg
+assets/img/customiz.jpg
+assets/img/estatua*.png
+assets/img/hero-containers.jpg
+assets/img/logo-tanq.png
