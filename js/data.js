@@ -47,9 +47,9 @@ window.TANQ_PROJECTS = [
     text: 'Rede de lojas de conveniência dos Postos São Domingos. A TANQ desenvolveu o naming e a identidade visual: o nome conecta a credibilidade do Grupo à promessa de mais praticidade, rapidez e variedade; o logotipo em bold itálico ganha um corte geométrico que dá exclusividade ao símbolo.'
   },
   {
-    slug: 'anali-29-anos', title: 'Análi 29 anos', cat: 'Varejo', year: '', n: 3,
+    slug: 'anali-29-anos', title: 'Analí 29 anos', cat: 'Varejo', year: '', n: 3,
     lead: 'São João Premiado.',
-    text: 'Campanha promocional de aniversário do Análi Supermercado, cheia da energia e da alegria do forró e das festas juninas do Nordeste: ilustrações, tipografia e paleta que evocam as noites juninas do Ceará.'
+    text: 'Campanha promocional de aniversário do Analí Supermercado, cheia da energia e da alegria do forró e das festas juninas do Nordeste: ilustrações, tipografia e paleta que evocam as noites juninas do Ceará.'
   },
   {
     slug: 'eusebio-empresarial', title: 'Eusébio Empresarial', cat: 'Branding', year: '2025', n: 5,
@@ -72,7 +72,7 @@ window.TANQ_PROJECTS = [
 ];
 
 window.TANQ_CLIENTS = [
-  'Mota Machado', 'Rede Parceria', 'Ponto da Moda', 'Análi', 'DFB Festival', 'D:Rio',
+  'Mota Machado', 'Rede Parceria', 'Ponto da Moda', 'Analí', 'DFB Festival', 'ID:Rio',
   'Shopping Serra Talhada', 'Nossa Senhora de Fátima', 'PaniFátima', 'Sabor de Pani',
   'Casa do Trigo', 'Marbox Super', 'Freitas Supermercado', 'Equilibrar', 'Trent Fit',
   'Shopping Eusébio', 'SD Mais', 'Skyler'
