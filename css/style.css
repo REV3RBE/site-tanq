@@ -19,7 +19,7 @@
 html{-webkit-font-smoothing:antialiased}
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
-body{font-family:var(--sans);font-weight:300;background:var(--black);color:var(--ivory);overflow-x:hidden;
+body{font-family:var(--sans);font-weight:300;background:var(--black);color:var(--ivory);overflow-x:hidden;overflow-x:clip;
   transition:background-color .9s var(--out),color .9s var(--out)}
 body.is-loading{overflow:hidden;height:100vh}
 body[data-theme="light"]{color:var(--black)}

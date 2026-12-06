@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=38')
+  const handsP = import('./statue.js?v=40')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -201,6 +201,7 @@
     gsap.timeline({ scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom bottom', scrub: true,
       onUpdate: s => st3 && st3.setProgress(s.progress) } })
       .to(st, { b: 100, ease: 'none', onUpdate: clip }, 0)
+      .fromTo(card, { scale: 1, transformOrigin: '50% 0%' }, { scale: .8, ease: 'none' }, 0)   // zoom out enquanto a seção 2 sobe
       .to(word, { yPercent: -40, ease: 'none' }, 0)
       .to(glow, { yPercent: -30, ease: 'none' }, 0);
 
