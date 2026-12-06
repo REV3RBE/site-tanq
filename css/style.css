@@ -56,12 +56,12 @@ body[data-theme="light"] .eyebrow{color:rgba(0,0,0,.5)}
   -webkit-mask-image:linear-gradient(90deg,transparent 34%,#000 45%,#000 55%,transparent 66%);mask-image:linear-gradient(90deg,transparent 34%,#000 45%,#000 55%,transparent 66%);
   -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-position:100% 0;mask-position:100% 0}
-.lsent{position:absolute;left:50%;top:calc(50% - clamp(30.5px,2.834vw,52.3px));width:clamp(140px,13vw,240px);margin-left:calc(clamp(140px,13vw,240px)/-2);opacity:0}
+.lsent{position:absolute;z-index:2;left:50%;top:calc(50% - clamp(24px,2.071vw,38.2px));width:clamp(110px,9.5vw,175px);margin-left:calc(clamp(110px,9.5vw,175px)/-2);opacity:0}
 .lsent svg{display:block;width:100%;height:auto;overflow:visible}
-/* asterisco: centro abaixo da tela, só os braços de cima aparecem; o brilho é um traço grosso desfocado */
-.larc{position:absolute;--as:104vmax;left:calc(50% - var(--as)/2);top:100%;width:var(--as);height:var(--as);overflow:visible;will-change:transform;visibility:hidden;opacity:0}
+/* asterisco: centralizado envolvendo a logo; a altura total cabe na tela (o desenho ocupa ~98% da caixa) */
+.larc{position:absolute;z-index:1;--as:min(94vh,170vw);left:calc(50% - var(--as)/2);top:calc(50% - var(--as)/2);width:var(--as);height:var(--as);overflow:visible;will-change:transform;visibility:hidden;opacity:0}
 .larc__glow{opacity:1}
-@media (orientation:portrait){.larc{--as:165vw}}
+@supports (height:100svh){.larc{--as:min(94svh,170vw)}}
 .loader__num{position:absolute;left:50%;bottom:28px;translate:-50% 0;font-size:10px;letter-spacing:.14em;color:rgba(237,232,225,.4);font-variant-numeric:tabular-nums;z-index:2}
 
 /* ---------------- CURSOR ---------------- */
