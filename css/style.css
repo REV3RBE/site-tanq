@@ -26,7 +26,7 @@ body[data-theme="light"]{color:var(--black)}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block;max-width:100%}
-svg use{fill:currentColor}
+svg use:not([fill]){fill:currentColor}
 em{font-family:var(--serif);font-style:italic;font-weight:400}
 ::selection{background:var(--red);color:#fff}
 @media (hover:hover) and (pointer:fine){body,a,button{cursor:none}}
@@ -56,11 +56,12 @@ body[data-theme="light"] .eyebrow{color:rgba(0,0,0,.5)}
   -webkit-mask-image:linear-gradient(90deg,transparent 34%,#000 45%,#000 55%,transparent 66%);mask-image:linear-gradient(90deg,transparent 34%,#000 45%,#000 55%,transparent 66%);
   -webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-position:100% 0;mask-position:100% 0}
-.lsent{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;font-size:clamp(15px,1.4vw,20px);font-weight:500;letter-spacing:-.01em;opacity:0}
-.lsent__hl{background:linear-gradient(90deg,var(--ivory) 0%,var(--ivory) 30%,#ff5148 45%,#DA2038 60%,#ffd6c6 75%,var(--ivory) 90%);background-size:300% 100%;background-position:100% 0;
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-.larc{position:absolute;left:50%;top:100%;width:150vmax;height:150vmax;margin-left:-75vmax;border-radius:50%;background:#000;
-  box-shadow:0 0 0 1.5px rgba(255,170,160,.9),0 0 30px 4px rgba(255,80,80,.9),0 0 120px 34px rgba(218,32,56,.55),inset 0 0 50px 8px rgba(218,32,56,.55);will-change:transform;visibility:hidden;opacity:0}
+.lsent{position:absolute;left:50%;top:calc(50% - clamp(30.5px,2.834vw,52.3px));width:clamp(140px,13vw,240px);margin-left:calc(clamp(140px,13vw,240px)/-2);opacity:0}
+.lsent svg{display:block;width:100%;height:auto;overflow:visible}
+/* asterisco: centro abaixo da tela, só os braços de cima aparecem; o brilho é um traço grosso desfocado */
+.larc{position:absolute;--as:104vmax;left:calc(50% - var(--as)/2);top:100%;width:var(--as);height:var(--as);overflow:visible;will-change:transform;visibility:hidden;opacity:0}
+.larc__glow{opacity:1}
+@media (orientation:portrait){.larc{--as:165vw}}
 .loader__num{position:absolute;left:50%;bottom:28px;translate:-50% 0;font-size:10px;letter-spacing:.14em;color:rgba(237,232,225,.4);font-variant-numeric:tabular-nums;z-index:2}
 
 /* ---------------- CURSOR ---------------- */

@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=23')
+  const handsP = import('./statue.js?v=28')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -83,18 +83,23 @@
       .fromTo(beam, { xPercent: -121 }, { xPercent: 164, duration: 1.05 * S, ease: 'power1.inOut' }, at)
       .to(w, { autoAlpha: 0, x: -30, filter: 'blur(12px)', duration: .32 * S, ease: 'power2.in' }, at + .78 * S);
   });
-  const sweep = { p: 100 }, hl = $('.lsent__hl');
-  intro.to('#lsent', { opacity: 1, duration: .5 * S }, WORDS.length * S + .05)
-    .to(sweep, { p: 0, duration: 1.3 * S, ease: 'power1.inOut', onUpdate: () => hl.style.backgroundPosition = sweep.p + '% 0' }, '<')
-    .fromTo('#larc', { y: 0, autoAlpha: 0 }, { y: () => -innerHeight * .3, autoAlpha: 1, duration: 1.4 * S, ease: 'power3.out' }, '<.2');
+  // logo surge e uma faixa de luz vermelha atravessa (desloca o gradiente do SVG)
+  const sweep = { x: -1050 }, lg = $('#llGrad');
+  // quanto o asterisco sobe: o topo do braço de cima para em ~68% da altura da tela
+  const lift = () => innerHeight * .32 + $('#larc').getBoundingClientRect().width * .05;
+  intro.fromTo('#lsent', { opacity: 0, scale: .94 }, { opacity: 1, scale: 1, duration: .7 * S, ease: 'power3.out' }, WORDS.length * S + .05)
+    .to(sweep, { x: 60, duration: 1.5 * S, ease: 'power1.inOut', onUpdate: () => lg.setAttribute('gradientTransform', `translate(${sweep.x.toFixed(1)} 0)`) }, '<')
+    // o asterisco sobe girando 90° no sentido anti-horário
+    .fromTo('#larc', { y: 0, rotation: 90, autoAlpha: 0 }, { y: () => -lift(), rotation: 0, autoAlpha: 1, duration: 1.9 * S, ease: 'power3.out' }, '<.2');
   intro.play();
 
   const introDone = new Promise(r => intro.eventCallback('onComplete', r));
   const maxT = new Promise(r => setTimeout(r, 14000));
   Promise.race([Promise.all([introDone, loaded, handsP, document.fonts ? document.fonts.ready : 1]), maxT]).then(() => {
+    if (new URLSearchParams(location.search).has('hold')) return;   // ?hold: congela o loader (só para inspecionar)
     gsap.timeline({ onComplete: () => { intro.kill(); $('#loader').remove(); } })
       .to('#lsent, #loaderNum', { opacity: 0, duration: .35 })
-      .to('#larc', { y: () => -innerHeight * 1.15, scale: 2.2, duration: 1.3, ease: 'expo.inOut' }, '<')
+      .to('#larc', { y: () => -innerHeight * 1.15, scale: 2.2, rotation: -30, duration: 1.3, ease: 'expo.inOut' }, '<')
       .add(() => { document.body.classList.remove('is-loading'); init(); }, '-=.55')
       .to('#loader', { opacity: 0, duration: .6, ease: 'power2.out' }, '-=.45');
   });
