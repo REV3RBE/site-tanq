@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=32')
+  const handsP = import('./statue.js?v=33')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -223,20 +223,30 @@
     // ---- shader: refração esférica + aberração cromática + reflexos ----
     const VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;v.y=1.-v.y;gl_Position=vec4(a,0.,1.);}';
     const FS = `precision highp float;
-      varying vec2 v; uniform sampler2D T; uniform vec2 S; uniform vec2 M; uniform vec2 M2; uniform float R; uniform float R2; uniform float t; uniform vec2 V;
+      varying vec2 v; uniform sampler2D T; uniform vec2 S; uniform vec2 M; uniform vec2 M2; uniform float R; uniform float R2; uniform float t; uniform vec2 V; uniform vec2 V2; uniform float WB; uniform float WB2;
       vec3 tex(vec2 p){ return texture2D(T, clamp(p/S, 0., 1.)).rgb; }
       // uma bolha de vidro: refrata o texto atrás dela; devolve cor + cobertura
-      vec4 bubble(vec2 p, vec2 C, float Rad, vec2 vel, float dot_) {
-        vec2 d = (p-C)/Rad;
-        float sp = clamp(length(vel)*.004, 0., .12); vec2 vd = length(vel)>.01 ? normalize(vel) : vec2(1.,0.);
-        d = d - vd*dot(d,vd)*sp;
+      // def = deformaÃ§Ã£o (mola que segue a velocidade); wob = quanto o "lÃ­quido" ainda balanÃ§a
+      vec2 shape(vec2 d, vec2 def, float wob) {
+        float amt = clamp(length(def)*.0045, 0., .3);
+        vec2 dir = length(def) > .001 ? normalize(def) : vec2(1., 0.), perp = vec2(-dir.y, dir.x);
+        float a = dot(d, dir), b = dot(d, perp);
+        a /= a > 0. ? 1. + amt*.5 : 1. + amt*1.3;   // gota: a traseira estica mais que a frente
+        b *= 1. + amt*.5;                            // e afina na lateral
+        d = dir*a + perp*b;
+        float ang = atan(d.y, d.x);
+        float wv = wob*(sin(ang*3. + t*5.2)*.04 + sin(ang*5. - t*3.7)*.022 + sin(ang*2. + t*2.1)*.03) + .01*sin(ang*4. + t*1.3);
+        return d / (1. + wv);
+      }
+      vec4 bubble(vec2 p, vec2 C, float Rad, vec2 def, float wob, float dot_) {
+        vec2 d = shape((p-C)/Rad, def, wob);
         float r = length(d);
         if (r >= 1.) return vec4(0.);
         float z = sqrt(max(0., 1.-r*r));
         vec3 n = normalize(vec3(d, z));
         // centro ampliado, borda comprimida e invertida (vidro maciço)
         float k = mix(-.38, 1.75, pow(r, 2.4));
-        vec2 base = C + d*Rad*k;
+        vec2 base = C + d*Rad*k + Rad*(.02 + wob*.05)*vec2(sin(d.y*5.+t*2.6), cos(d.x*4.6-t*2.2));  // o "miolo" ondula como lÃ­quido
         vec2 ca = d*Rad*.035*r*r;
         vec3 c = vec3(tex(base+ca).r, tex(base).g, tex(base-ca).b) * .82;
         c *= mix(1., .55, smoothstep(-.2, .9, d.y));
@@ -255,18 +265,18 @@
         return vec4(c, edge);
       }
       // sombra projetada no texto (para baixo/direita) + oclusão logo em volta da borda
-      float shadow(vec2 p, vec2 C, float Rad) {
-        float cs_ = 1. - smoothstep(.3, 1.6, length((p - C - vec2(.26, .5)*Rad) / (Rad*vec2(1.1, 1.))));
-        float ao = 1. - smoothstep(.96, 1.4, length((p - C)/Rad));
+      float shadow(vec2 p, vec2 C, float Rad, vec2 def, float wob) {
+        float cs_ = 1. - smoothstep(.3, 1.6, length(shape((p - C - vec2(.26, .5)*Rad) / Rad, def, wob) / vec2(1.1, 1.)));
+        float ao = 1. - smoothstep(.96, 1.4, length(shape((p - C)/Rad, def, wob)));
         return clamp(cs_*1.05 + ao*.65, 0., .96);
       }
       void main(){
         vec2 p = v*S;
-        float sh = max(shadow(p, M, R), shadow(p, M2, R2));
+        float sh = max(shadow(p, M, R, V, WB), shadow(p, M2, R2, V2, WB2));
         vec4 outc = vec4(0., 0., 0., sh);
-        vec4 b2 = bubble(p, M2, R2, vec2(0.), 0.);
+        vec4 b2 = bubble(p, M2, R2, V2, WB2, 0.);
         outc = vec4(mix(outc.rgb, b2.rgb, b2.a), max(outc.a, b2.a));
-        vec4 b1 = bubble(p, M, R, V, .9);
+        vec4 b1 = bubble(p, M, R, V, WB, .9);
         outc = vec4(mix(outc.rgb, b1.rgb, b1.a), max(outc.a, b1.a));
         gl_FragColor = outc;
       }`;
@@ -277,7 +287,7 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = n => gl.getUniformLocation(pr, n);
-    const uS = U('S'), uM = U('M'), uM2 = U('M2'), uR = U('R'), uR2 = U('R2'), uT = U('t'), uV = U('V');
+    const uS = U('S'), uM = U('M'), uM2 = U('M2'), uR = U('R'), uR2 = U('R2'), uT = U('t'), uV = U('V'), uV2 = U('V2'), uWB = U('WB'), uWB2 = U('WB2');
     const tx = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -322,7 +332,15 @@
     };
 
     // movimento: a esfera segue o cursor com inércia; a bolinha segue a esfera
-    const big = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0 }, small = { x: 0, y: 0 };
+    const big = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0, wob: 0 },
+      small = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0, wob: 0 };
+    // deformaÃ§Ã£o de gota: mola amortecida puxada pela velocidade -> estica no movimento e "treme" como gelatina ao parar
+    const jelly = (o, s) => {
+      o.dvx = o.dvx * .84 + (o.vx * 4.2 * s - o.dx) * .11; o.dvy = o.dvy * .84 + (o.vy * 4.2 * s - o.dy) * .11;
+      o.dx += o.dvx; o.dy += o.dvy;
+      const target = Math.min(1.3, Math.hypot(o.dvx, o.dvy) * .09 + Math.hypot(o.vx, o.vy) * .03);
+      o.wob += (target - o.wob) * (target > o.wob ? .25 : .035);   // sobe rÃ¡pido, acalma devagar
+    };
     let on = false, inside = false, frame = 0, t0 = performance.now();
     const home = () => { big.tx = W * .72; big.ty = Hh * .42; };
     home(); big.x = big.tx; big.y = big.ty; small.x = big.x + 120; small.y = big.y + 120;
@@ -338,20 +356,23 @@
       if (glassDirty || frame % 12 === 0) { paint(); glassDirty = false; }
       const t = (performance.now() - t0) / 1000;
       if (!inside) { home(); big.tx += Math.sin(t * .6) * W * .05; big.ty += Math.cos(t * .5) * Hh * .04; }
-      const px = big.x, py = big.y;
-      big.x += (big.tx - big.x) * .09; big.y += (big.ty - big.y) * .09;
-      big.vx = big.x - px; big.vy = big.y - py;
+      // segue o cursor com mola (passa um pouco do ponto e volta, como um lÃ­quido com peso)
+      big.vx = big.vx * .8 + (big.tx - big.x) * .028; big.vy = big.vy * .8 + (big.ty - big.y) * .028;
+      big.x += big.vx; big.y += big.vy;
+      jelly(big, 1);
       const R = Math.min(Math.max(W * .11, 90), 190);
       // bolinha: orbita atrás da esfera, à direita e abaixo
       const ox = big.x + R * 1.05 + Math.sin(t * 1.3) * R * .12, oy = big.y + R * .95 + Math.cos(t * 1.1) * R * .1;
-      small.x += (ox - small.x) * .05; small.y += (oy - small.y) * .05;
+      small.vx = small.vx * .84 + (ox - small.x) * .018; small.vy = small.vy * .84 + (oy - small.y) * .018;
+      small.x += small.vx; small.y += small.vy;
+      jelly(small, 2.2);
       gl.uniform2f(uS, W, Hh);
       gl.uniform2f(uM, big.x, big.y);
       gl.uniform2f(uM2, small.x, small.y);
       gl.uniform1f(uR, R);
       gl.uniform1f(uR2, R * .3);
       gl.uniform1f(uT, t);
-      gl.uniform2f(uV, big.vx, big.vy);
+      gl.uniform2f(uV, big.dx, big.dy); gl.uniform2f(uV2, small.dx, small.dy); gl.uniform1f(uWB, big.wob); gl.uniform1f(uWB2, small.wob);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     });
@@ -394,7 +415,8 @@
     // (a projeÃ§Ã£o em perspectiva de cada capa cabe exatamente na sua faixa).
     const slots = $$('.dc__slot', row), shades = $$('.dc__shade', row);
     st.intro = 0;
-    const proj = (x, z, P) => x * P / (P - z);
+    const proj = (x, z, P) => x * P / (P - z), degS = [];
+    let dirty = 40; addEventListener("resize", () => dirty = 40);
     const layout = () => {
       const desk = innerWidth > 1000;
       const gap = desk ? 5 : 3, W = row.clientWidth - gap * (N - 1);
@@ -421,11 +443,12 @@
         const width = t => { const ct = Math.cos(t), s = Math.sin(t) * sgn;
           return proj(c + a * ct, -a * s, P) - proj(c - a * ct, a * s, P); };
         let lo = 0, hi = 1.53, th = 0;
-        if (width(0) > ws[i]) { for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (width(m) > ws[i]) lo = m; else hi = m; } th = (lo + hi) / 2; }
+        if (width(0) > ws[i] * 1.004 + .5) { for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (width(m) > ws[i]) lo = m; else hi = m; } th = (lo + hi) / 2; }
         const ct = Math.cos(th), s = Math.sin(th) * sgn;
         const mid = (proj(c + a * ct, -a * s, P) + proj(c - a * ct, a * s, P)) / 2;
         const dx = c - mid;  // corrige o deslocamento da perspectiva para a capa ficar centrada na faixa
-        const deg = th * sgn * 180 / Math.PI;
+        const deg0 = th * sgn * 180 / Math.PI;
+        const deg = degS[i] = degS[i] === undefined ? deg0 : degS[i] + (deg0 - degS[i]) * .35;  // suaviza: nunca salta de ângulo
         const up = (1 - st.intro) * (60 + Math.abs(i - st.f) * 14);
         faces[i].style.width = Wf + 'px';
         faces[i].style.transform = `translate3d(${(half - a + dx).toFixed(2)}px,${up.toFixed(1)}%,0) rotateY(${deg.toFixed(2)}deg)`;
@@ -441,7 +464,12 @@
     gsap.ticker.add(() => {
       const r = row.getBoundingClientRect();
       if (r.bottom < -200 || r.top > innerHeight + 200) return;
+      // parado (mouse sem mexer, intro pronta): não recalcula -> nada treme
+      if (Math.abs(st.t - st.f) > .0004 || st.intro < 1) dirty = 40;
+      if (!dirty) return;
+      dirty--;
       st.f += (st.t - st.f) * .085;
+      if (Math.abs(st.t - st.f) < .0004) st.f = st.t;
       layout();
       setActive(Math.max(0, Math.min(N - 1, Math.round(st.f))));
     });
