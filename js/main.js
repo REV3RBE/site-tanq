@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=36')
+  const handsP = import('./statue.js?v=37')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
