@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=33')
+  const handsP = import('./statue.js?v=34')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -520,12 +520,28 @@
   function services() {
     const fl = $('#srvFloat'), im = $('img', fl), items = $$('.srv__item');
     const qx = gsap.quickTo(fl, 'x', { duration: .7, ease: 'power3' }), qy = gsap.quickTo(fl, 'y', { duration: .7, ease: 'power3' });
+    // preview que segue o mouse: overwrite garante que o "some" nunca perde para um "aparece" ainda rodando
+    let shown = null, mx = -1, my = -1;
+    const show = it => {
+      if (shown === it) return; shown = it;
+      im.src = it.dataset.img;
+      gsap.to(fl, { opacity: 1, scale: 1, duration: .6, ease: 'expo.out', overwrite: true });
+      gsap.fromTo(im, { scale: 1.3 }, { scale: 1, duration: 1, ease: 'expo.out', overwrite: true });
+    };
+    const hide = () => { if (!shown) return; shown = null; gsap.to(fl, { opacity: 0, scale: .8, duration: .35, ease: 'power2.out', overwrite: true }); };
+    // confere o que estÃ¡ de fato sob o cursor (tambÃ©m ao rolar, quando o mouse fica parado e a lista passa)
+    const check = () => {
+      if (mx < 0) return;
+      const el = document.elementFromPoint(mx, my), it = el && el.closest('.srv__item');
+      if (it) show(it); else hide();
+    };
+    if (!isTouch) {
+      addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (shown || e.target.closest('.srv__item')) { qx(mx + 40); qy(my - 90); check(); } }, { passive: true });
+      addEventListener('scroll', check, { passive: true });
+      document.addEventListener('mouseleave', hide);
+      addEventListener('blur', hide);
+    }
     items.forEach(it => {
-      if (!isTouch) {
-        it.addEventListener('mouseenter', () => { im.src = it.dataset.img; gsap.to(fl, { opacity: 1, scale: 1, duration: .6, ease: 'expo.out' }); gsap.fromTo(im, { scale: 1.3 }, { scale: 1, duration: 1, ease: 'expo.out' }); });
-        it.addEventListener('mouseleave', () => gsap.to(fl, { opacity: 0, scale: .8, duration: .4 }));
-        it.addEventListener('mousemove', e => { qx(e.clientX + 40); qy(e.clientY - 90); });
-      }
       $('.srv__row', it).addEventListener('click', () => {
         const open = !it.classList.contains('is-open');
         items.forEach(o => { o.classList.remove('is-open'); $('.srv__row', o).setAttribute('aria-expanded', false); });
