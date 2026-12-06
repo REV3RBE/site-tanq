@@ -21,14 +21,14 @@ export async function initStatue(canvas) {
   const cam = new THREE.PerspectiveCamera(24, 1, .01, 20);
 
   // luz de cinema: rim vermelho-alaranjado forte + "brilho" quente no rosto + contorno frio fraquinho
-  scene.add(new THREE.HemisphereLight(0x8a8f99, 0x0a0505, .5));
-  const key = new THREE.SpotLight(0xff6a2a, 7, 3, .32, .85, 1.4);   // laranja vindo da frente-direita
+  scene.add(new THREE.HemisphereLight(0x8a8f99, 0x0a0505, .22));
+  const key = new THREE.SpotLight(0xea0a32, 5, 3, .32, .85, 1.4);   // vermelho da marca (#EA0A32) vindo da frente-direita
   key.position.set(.55, .35, .9); scene.add(key); scene.add(key.target);
   key.castShadow = true; key.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .004; key.shadow.camera.near = .2; key.shadow.camera.far = 3;
-  const rim = new THREE.DirectionalLight(0xff2a3c, 5.5); rim.position.set(1.2, .6, -1); scene.add(rim);
-  const rimL = new THREE.DirectionalLight(0xff8a50, 2.2); rimL.position.set(-1.3, .8, -.6); scene.add(rimL);
-  const top = new THREE.DirectionalLight(0xffffff, .55); top.position.set(-.3, 1.4, .6); scene.add(top);
-  const glow = new THREE.PointLight(0xff5a1e, 1.4, .9, 1.6); scene.add(glow);    // "visor" — luz que pulsa perto do rosto
+  const rim = new THREE.DirectionalLight(0xea0a32, 5.5); rim.position.set(1.2, .6, -1); scene.add(rim);
+  const rimL = new THREE.DirectionalLight(0xff3a55, 2.2); rimL.position.set(-1.3, .8, -.6); scene.add(rimL);
+  const top = new THREE.DirectionalLight(0xffffff, .3); top.position.set(-.3, 1.4, .6); scene.add(top);
+  const glow = new THREE.PointLight(0xea0a32, 1.4, .9, 1.6); scene.add(glow);    // "visor" — luz que pulsa perto do rosto
 
   // "Bust of Venus" (SMK KAS531, domínio público). Scan de 950 mil triângulos simplificado para o formato
   // compacto .tqm (posições Uint16 quantizadas + índices Uint32) — ver assets/3d/venus-busto/
@@ -52,8 +52,8 @@ export async function initStatue(canvas) {
   geo.rotateX(-Math.PI / 2);                    // Z-up → Y-up
   geo.computeBoundingBox(); { const s = .6 / (geo.boundingBox.max.y - geo.boundingBox.min.y); geo.scale(s, s, s); }  // ~0,6 de altura (luzes calibradas p/ isso)
   geo.computeVertexNormals();
-  const marble = new THREE.MeshPhysicalMaterial({ color: 0x423e3a, roughness: .6, metalness: 0, envMapIntensity: .7,
-    clearcoat: .15, clearcoatRoughness: .5, sheen: .18, sheenRoughness: .8, sheenColor: new THREE.Color(0xffb08a) });  // sheen = brilho aveludado do mármore
+  const marble = new THREE.MeshPhysicalMaterial({ color: 0x423e3a, roughness: .6, metalness: 0, envMapIntensity: .35,
+    clearcoat: .15, clearcoatRoughness: .5, sheen: .18, sheenRoughness: .8, sheenColor: new THREE.Color(0xea0a32) });  // sheen = brilho aveludado do mármore
   const bust = new THREE.Mesh(geo, marble);
   bust.castShadow = bust.receiveShadow = true;  // sombra própria: dá profundidade aos cachos e aos olhos
   bust.rotation.y = VENUS_FACE;
@@ -95,7 +95,7 @@ export async function initStatue(canvas) {
     pivot.rotation.z = -.05 + Math.sin(t * .4) * .012;
     renderer.domElement.style.opacity = e;
     glow.intensity = (1.1 + Math.sin(t * 2.1) * .35) * e;
-    key.intensity = 7 * (.85 + state.mx * .3);
+    key.intensity = 5 * (.85 + state.mx * .3);
     cam.position.x = state.mx * -.04; cam.lookAt(0, 0, 0);
     renderer.render(scene, cam);
   })();

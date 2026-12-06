@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=19')
+  const handsP = import('./statue.js?v=23')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -173,7 +173,6 @@
   function hero() {
     const card = $('#heroCard'), word = $('#heroWord'), glow = $('#heroGlow');
     gsap.from('.hw--main', { yPercent: 40, opacity: 0, duration: 1.8, ease: 'expo.out', delay: .15 });
-    gsap.from('.hw--ref', { opacity: 0, duration: 2, delay: .6 });
     gsap.from(glow, { opacity: 0, scale: .6, duration: 2.4, ease: 'expo.out' });
     gsap.from('#hbar > *', { opacity: 0, y: -10, duration: 1.1, stagger: .06, ease: 'power3.out', delay: .3 });
     gsap.from('[data-hi]', { opacity: 0, y: 16, duration: 1.3, stagger: .08, ease: 'power3.out', delay: .7 });
