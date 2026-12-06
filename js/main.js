@@ -20,7 +20,7 @@
   build();
 
   // busto 3D do hero: começa a carregar já durante o page load
-  const handsP = import('./statue.js?v=31')
+  const handsP = import('./statue.js?v=32')
     .then(m => m.initStatue(document.getElementById('heroGL')))
     .catch(err => {
       console.warn('Busto 3D indisponível:', err);
@@ -45,7 +45,7 @@
     $('#discRow').innerHTML = P.map((p, i) => `
       <div class="dc" data-i="${i}">
         <div class="dc__head"><b>${p.title}</b><span>${code(i)}</span><i></i></div>
-        <button class="dc__face" data-cursor="Ver case" aria-label="${p.title}"><img src="${IMG(p.slug, 1)}" alt="" decoding="async"></button>
+        <div class="dc__slot"><button class="dc__face" data-cursor="Ver case" aria-label="${p.title}"><img src="${IMG(p.slug, 1)}" alt="" decoding="async"><i class="dc__shade"></i></button></div>
       </div>`).join('');
     $('#discTotal').textContent = pad2(P.length);
 
@@ -389,26 +389,55 @@
     };
     setActive(0);
 
-    // layout: larguras em "olho de peixe" + rotação 3D em Y
+    // layout 3D de verdade: cada capa Ã© um plano girado em Y dentro de uma cena com perspectiva Ãºnica.
+    // O ponto de fuga acompanha o projeto ativo; as larguras em "olho de peixe" definem quanto cada capa gira
+    // (a projeÃ§Ã£o em perspectiva de cada capa cabe exatamente na sua faixa).
+    const slots = $$('.dc__slot', row), shades = $$('.dc__shade', row);
+    st.intro = 0;
+    const proj = (x, z, P) => x * P / (P - z);
     const layout = () => {
-      const W = row.clientWidth - 5 * (N - 1);
       const desk = innerWidth > 1000;
-      const sig = desk ? 1.25 : .9, minW = 1, maxW = desk ? 11 : 16;
-      const ws = [], ang = [], wt = [];
+      const gap = desk ? 5 : 3, W = row.clientWidth - gap * (N - 1);
+      const sig = desk ? 1.15 : .85, minW = 1, maxW = desk ? 12 : 16;
+      const ws = [], wt = [];
       let sum = 0;
       for (let i = 0; i < N; i++) {
         const d = i - st.f, g = Math.exp(-(d * d) / (2 * sig * sig));
         wt[i] = g; ws[i] = minW + (maxW - minW) * g; sum += ws[i];
-        ang[i] = -Math.tanh(d * 1.1) * 72 * (1 - g * .92);
       }
+      // centro de cada faixa (px, relativo Ã  fileira)
+      const cx = []; let acc = 0;
+      for (let i = 0; i < N; i++) { ws[i] = ws[i] / sum * W; cx[i] = acc + ws[i] / 2; acc += ws[i] + gap; }
+      // ponto de fuga = centro "contÃ­nuo" do ativo
+      const fi = Math.max(0, Math.min(N - 1, st.f)), i0 = Math.floor(fi), fr = fi - i0;
+      const vx = i0 < N - 1 ? cx[i0] * (1 - fr) + cx[i0 + 1] * fr : cx[i0];
+      const h = slots[0].clientHeight, P = Math.max(700, h * (desk ? 1.45 : 1.6));
+      row.style.perspective = P.toFixed(0) + 'px';
+      row.style.perspectiveOrigin = `${vx.toFixed(1)}px calc(50% + ${desk ? 29 : 0}px)`;
+      const Wf = Math.max(...ws), a = Wf / 2;
       for (let i = 0; i < N; i++) {
-        cards[i].style.width = (ws[i] / sum * W) + 'px';
-        faces[i].style.transform = `rotateY(${ang[i].toFixed(2)}deg)`;
-        faces[i].style.setProperty('--dark', (.72 * (1 - wt[i])).toFixed(3));
+        const c = cx[i] - vx, half = ws[i] / 2, sgn = c < 0 ? 1 : -1;  // cÃ´ncavo: a borda voltada para o ativo afunda
+        // acha o Ã¢ngulo cuja largura projetada = largura da faixa (bisseÃ§Ã£o)
+        const width = t => { const ct = Math.cos(t), s = Math.sin(t) * sgn;
+          return proj(c + a * ct, -a * s, P) - proj(c - a * ct, a * s, P); };
+        let lo = 0, hi = 1.53, th = 0;
+        if (width(0) > ws[i]) { for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (width(m) > ws[i]) lo = m; else hi = m; } th = (lo + hi) / 2; }
+        const ct = Math.cos(th), s = Math.sin(th) * sgn;
+        const mid = (proj(c + a * ct, -a * s, P) + proj(c - a * ct, a * s, P)) / 2;
+        const dx = c - mid;  // corrige o deslocamento da perspectiva para a capa ficar centrada na faixa
+        const deg = th * sgn * 180 / Math.PI;
+        const up = (1 - st.intro) * (60 + Math.abs(i - st.f) * 14);
+        faces[i].style.width = Wf + 'px';
+        faces[i].style.transform = `translate3d(${(half - a + dx).toFixed(2)}px,${up.toFixed(1)}%,0) rotateY(${deg.toFixed(2)}deg)`;
+        faces[i].style.opacity = Math.max(0, Math.min(1, st.intro * 1.6 - Math.abs(i - st.f) * .02 * (1 - st.intro))).toFixed(3);
+        // luz: quanto mais girada, mais escura (sombra mais forte na borda que afunda)
+        const turn = th / 1.53;
+        shades[i].style.opacity = Math.min(1, .08 + 1.5 * turn).toFixed(3);
+        shades[i].style.background = `linear-gradient(${sgn > 0 ? 90 : 270}deg, rgba(0,0,0,${(.3 + .45 * turn).toFixed(2)}), rgba(0,0,0,${(.6 + .38 * turn).toFixed(2)}))`;
+        cards[i].style.width = ws[i] + 'px';
         cards[i].firstElementChild.style.opacity = (.25 + .75 * wt[i]).toFixed(3);
       }
     };
-
     gsap.ticker.add(() => {
       const r = row.getBoundingClientRect();
       if (r.bottom < -200 || r.top > innerHeight + 200) return;
@@ -444,7 +473,7 @@
     faces.forEach((f, i) => f.addEventListener('click', () => zoomOpen(f, i)));
     vinyl.addEventListener('click', () => zoomOpen(faces[st.active], st.active));
 
-    gsap.from(cards, { yPercent: 30, opacity: 0, duration: 1.4, stagger: .03, ease: 'expo.out', scrollTrigger: { trigger: '#projetos', start: 'top 70%' } });
+    gsap.to(st, { intro: 1, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: '#projetos', start: 'top 70%' } });
   }
 
   function zoomOpen(el, i) {

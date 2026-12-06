@@ -157,15 +157,16 @@ body.in-hero .header{opacity:0;pointer-events:none;translate:0 -20px}
 /* ---------------- PROJETOS: carrossel em disco ---------------- */
 .disc{position:relative;height:100vh;min-height:640px;padding:100px var(--pad) 30px;display:flex;flex-direction:column}
 .disc__head{display:flex;justify-content:space-between}
-.disc__row{position:relative;flex:1;display:flex;gap:5px;margin:26px 0 22px;perspective:1500px;min-height:0}
-.dc{position:relative;flex:none;height:100%;display:flex;flex-direction:column;min-width:0}
+.disc__row{position:relative;flex:1;display:flex;gap:5px;margin:26px 0 22px;perspective:1200px;transform-style:preserve-3d;min-height:0}
+.dc{position:relative;flex:none;height:100%;display:flex;flex-direction:column;min-width:0;transform-style:preserve-3d}
+.dc__slot{position:relative;flex:1;min-height:0;transform-style:preserve-3d}
 .dc__head{height:58px;overflow:hidden;font-size:10px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;line-height:1.35}
 .dc__head b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .dc__head span{color:var(--muted)}
 .dc__head i{display:block;width:0;height:0;margin-top:10px;border-left:6px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent}
-.dc__face{position:relative;flex:1;border-radius:4px;overflow:hidden;background:#0c0c0c;transform-style:preserve-3d;will-change:transform}
+.dc__face{position:absolute;left:0;top:7%;height:86%;border-radius:4px;overflow:hidden;background:#0c0c0c;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;outline:1px solid transparent}
 .dc__face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.dc__face::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dark,.6)}
+.dc__shade{position:absolute;inset:0;pointer-events:none}
 .dc.is-active .dc__head b{color:var(--red)}
 .disc__foot{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:30px}
 .disc__title{font-weight:600;font-size:clamp(34px,4.6vw,78px);letter-spacing:-.045em;line-height:.95;white-space:nowrap}
